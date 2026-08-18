@@ -1,0 +1,26 @@
+d={}
+a=(input("Enter your fav subject :"))
+d.update({"rahul":a})
+a=(input("Enter your fav subject :"))
+d.update({"neo":a})
+a=(input("Enter your fav subject :"))
+d.update({"lovley":a})
+a=(input("Enter your fav subject :"))
+d.update({"chia":a})
+
+print(d)
+
+name=input("Enter the name of student :")
+lang=input("Enter the fav lang :")
+d.update({name:lang})
+name=input("Enter the name of student :")
+lang=input("Enter the fav lang :")
+d.update({name:lang})
+name=input("Enter the name of student :")
+lang=input("Enter the fav lang :")
+d.update({name:lang})
+name=input("Enter the name of student :")
+lang=input("Enter the fav lang :")
+d.update({name:lang})
+
+print(d)

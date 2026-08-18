@@ -1,0 +1,20 @@
+INFO Server Started Successfully
+INFO Configuration Loaded
+WARNING Low Disk Space
+ERROR Database Connection Failed
+INFO User Rahul Logged In
+INFO User Jaswanth Logged In
+ERROR File Not Found
+WARNING High CPU Usage
+INFO Backup Started
+INFO Backup Completed
+ERROR Access Denied
+INFO User Logged Out
+WARNING Low Memory
+INFO Server Running Normally
+ERROR Network Timeout
+INFO Connection Restored
+INFO Daily Report Generated
+ERROR Invalid Password Attempt
+WARNING Disk Temperature High
+INFO Server Shutdown Completed

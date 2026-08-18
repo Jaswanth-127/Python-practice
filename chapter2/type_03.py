@@ -1,0 +1,10 @@
+a=484
+t=type(a) 
+print(t) 
+b="55.3"
+a=float(b)
+t=type(a)
+print(t)
+c="22.2"
+t=type(float(c))
+print(t)

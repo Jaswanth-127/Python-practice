@@ -1,0 +1,17 @@
+List=[]
+a=int(input("enter  Marks of student  no 1 :"))
+List.append(a)
+b=int(input("enter  Marks of student  no 2 :"))
+List.append(b)
+c=int(input("enter  Marks of student  no 3 :"))
+List.append(c)
+d=int(input("enter  Marks of student  no 4 :"))
+List.append(d)
+e=int(input("enter  Marks of student no 5 :",))
+List.append(e)
+f=int(input("enter  Marks of student  no 6 :"))
+List.append(f)
+g=int(input("enter  Marks of student  no 7 :"))
+List.sort()
+print(List)
+

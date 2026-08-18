@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NAVAL WARFARE — AI Research Edition v4.0</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap');
+
+:root {
+  --ocean-deep: #020d1a; --ocean-mid: #041e36; --sonar-green: #00ff88;
+  --sonar-dim: #00994d; --radar-blue: #00cfff; --hit-red: #ff3030;
+  --hit-orange: #ff7700; --miss-white: #c0d8f0; --ship-steel: #4a6fa5;
+  --panel-bg: rgba(4,30,54,0.92); --border-glow: rgba(0,207,255,0.4);
+  --grid-line: rgba(0,207,255,0.15); --purple: #aa44ff; --yellow: #ffdd00;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--ocean-deep); color: var(--radar-blue);
+  font-family: 'Share Tech Mono', monospace; min-height: 100vh; overflow-x: hidden;
+}
+
+/* SCANLINE EFFECT */
+body::after {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 999;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+}
+
+/* === RESEARCH HUD === */
+#researchHud {
+  position: fixed; bottom: 20px; right: 20px; width: 280px;
+  background: var(--panel-bg); border: 1px solid var(--purple);
+  padding: 15px; border-radius: 8px; z-index: 100;
+  box-shadow: 0 0 20px rgba(170, 68, 255, 0.2);
+}
+.hud-title { font-family: 'Orbitron'; font-size: 10px; color: var(--purple); margin-bottom: 10px; text-transform: uppercase; border-bottom: 1px solid rgba(170,68,255,0.3); padding-bottom: 5px; }
+.metric { display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 11px; }
+.metric-label { color: var(--sonar-dim); }
+.metric-val { color: var(--sonar-green); font-weight: bold; }
+#aiThinkingBar { height: 2px; background: var(--purple); width: 0%; transition: width 0.3s; margin-top: 8px; }
+
+/* === GRID STYLING === */
+.wrapper { max-width: 1400px; margin: 0 auto; padding: 20px; margin-top: 40px; }
+.game-area { display: grid; grid-template-columns: 1fr 220px 1fr; gap: 20px; }
+.board-panel { background: var(--panel-bg); border: 1px solid var(--border-glow); border-radius: 8px; padding: 20px; text-align: center; }
+.grid { display: grid; grid-template-columns: repeat(10, 36px); gap: 2px; margin: 15px auto; width: fit-content; background: rgba(0,0,0,0.3); padding: 5px; border: 1px solid var(--grid-line); }
+.cell { width: 36px; height: 36px; background: rgba(3,20,45,0.8); border: 1px solid var(--grid-line); cursor: crosshair; position: relative; }
+.cell.hit { background: radial-gradient(circle, #ff6020 0%, #440000 100%); border-color: var(--hit-red); }
+.cell.miss { background: #1a2a3a; }
+.cell.ship { background: var(--ship-steel); border-color: #5a7fb5; }
+
+/* === LOGS & BUTTONS === */
+.combat-log { background: rgba(2,8,20,0.9); border: 1px solid var(--grid-line); height: 120px; overflow-y: auto; font-size: 10px; padding: 10px; text-align: left; margin-top: 10px; }
+.log-ai { color: var(--purple); }
+.btn { font-family: 'Orbitron'; width: 100%; padding: 10px; margin-top: 10px; background: transparent; border: 1px solid var(--sonar-green); color: var(--sonar-green); cursor: pointer; transition: 0.3s; }
+.btn:hover { background: var(--sonar-green); color: black; }
+.btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+@keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+.thinking { animation: pulse 1s infinite; color: var(--purple); font-size: 10px; margin-top: 5px; display: none; }
+</style>
+</head>
+<body>
+
+<div id="researchHud">
+  <div class="hud-title">📡 AI INFERENCE ENGINE v4.0</div>
+  <div class="metric"><span class="metric-label">Algorithm:</span> <span id="hudAlgo" class="metric-val">MONTE CARLO</span></div>
+  <div class="metric"><span class="metric-label">Confidence:</span> <span id="hudConf" class="metric-val">0%</span></div>
+  <div class="metric"><span class="metric-label">Entropy:</span> <span id="hudEntropy" class="metric-val">1.000</span></div>
+  <div id="aiThinkingBar"></div>
+</div>
+
+<div class="wrapper">
+  <header style="text-align:center; margin-bottom:30px;">
+    <h1 style="font-family:Orbitron; letter-spacing:8px; font-size:42px;">NAVAL WARFARE</h1>
+    <p style="color:var(--sonar-dim); font-size:10px; letter-spacing:4px;">STOCHASTIC INFERENCE // ALPHA-BETA HYBRID</p>
+  </header>
+
+  <div class="game-area">
+    <div class="board-panel">
+      <div style="font-family:Orbitron; color:var(--sonar-green); font-size:12px; margin-bottom:10px;">◈ COMMANDER UNIT</div>
+      <div id="playerGrid" class="grid"></div>
+      <div class="combat-log" id="playerLog"></div>
+    </div>
+
+    <div class="middle-panel" style="display:flex; flex-direction:column; justify-content:center;">
+      <button class="btn" id="startBtn">ENGAGE BATTLE</button>
+      <button class="btn" id="randomBtn">RANDOM DEPLOY</button>
+      <div id="aiThinkStatus" class="thinking">AI CALCULATING STATE SPACE...</div>
+      <div id="stats" style="margin-top:20px; font-size:11px; border-top:1px solid #333; padding-top:10px;">
+        <p>HITS: <span id="statHits" style="color:var(--sonar-green)">0</span></p>
+        <p>MISSES: <span id="statMiss" style="color:var(--radar-blue)">0</span></p>
+      </div>
+    </div>
+
+    <div class="board-panel">
+      <div style="font-family:Orbitron; color:var(--purple); font-size:12px; margin-bottom:10px;">◉ AI ADMIRAL v4.0</div>
+      <div id="enemyGrid" class="grid"></div>
+      <div class="combat-log" id="combatLog"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const GRID_SIZE = 10;
+const SHIPS = [5, 4, 3, 3, 2];
+let playerBoard = [], enemyBoard = [];
+let gameActive = false;
+let turn = 'player';
+
+// === INITIALIZATION ===
+function init() {
+  const pGrid = document.getElementById('playerGrid');
+  const eGrid = document.getElementById('enemyGrid');
+  
+  for(let r=0; r<GRID_SIZE; r++) {
+    playerBoard[r] = []; enemyBoard[r] = [];
+    for(let c=0; c<GRID_SIZE; c++) {
+      playerBoard[r][c] = { hit: false, ship: false };
+      enemyBoard[r][c] = { hit: false, ship: false };
+      
+      let pCell = document.createElement('div');
+      pCell.className = 'cell'; pCell.id = `p-${r}-${c}`;
+      pGrid.appendChild(pCell);
+      
+      let eCell = document.createElement('div');
+      eCell.className = 'cell'; eCell.id = `e-${r}-${c}`;
+      eCell.onclick = () => playerShot(r, c);
+      eGrid.appendChild(eCell);
+    }
+  }
+}
+
+// === RESEARCH LOGIC: MONTE CARLO INFERENCE ===
+function runInference() {
+    const iterations = 1500; 
+    let heatmap = Array(GRID_SIZE).fill().map(() => Array(GRID_SIZE).fill(0));
+    
+    for (let i = 0; i < iterations; i++) {
+        let ghost = simulateGhost();
+        if (ghost) {
+            ghost.forEach((row, r) => row.forEach((val, c) => {
+                if (val === 1) heatmap[r][c]++;
+            }));
+        }
+    }
+    return heatmap;
+}
+
+function simulateGhost() {
+    let b = Array(GRID_SIZE).fill().map(() => Array(GRID_SIZE).fill(0));
+    // Block shots already taken
+    for(let r=0; r<GRID_SIZE; r++) {
+        for(let c=0; c<GRID_SIZE; c++) { if(playerBoard[r][c].hit) b[r][c] = -1; }
+    }
+    for(let len of SHIPS) {
+        let placed = false, tries = 0;
+        while(!placed && tries < 20) {
+            let r = Math.floor(Math.random()*10), c = Math.floor(Math.random()*10), v = Math.random()>0.5;
+            if(canPlace(b, r, c, len, v)) {
+                for(let i=0; i<len; i++) b[r+(v?i:0)][c+(v?0:i)] = 1;
+                placed = true;
+            }
+            tries++;
+        }
+        if(!placed) return null;
+    }
+    return b;
+}
+
+function canPlace(b, r, c, len, v) {
+    for(let i=0; i<len; i++) {
+        let nr = r+(v?i:0), nc = c+(v?0:i);
+        if(nr>=10 || nc>=10 || b[nr][nc] !== 0) return false;
+    }
+    return true;
+}
+
+// === GAMEPLAY ===
+function playerShot(r, c) {
+  if(!gameActive || turn !== 'player' || enemyBoard[r][c].hit) return;
+  enemyBoard[r][c].hit = true;
+  let cell = document.getElementById(`e-${r}-${c}`);
+  cell.className = enemyBoard[r][c].ship ? 'cell hit' : 'cell miss';
+  
+  if(!enemyBoard[r][c].ship) {
+    turn = 'ai';
+    setTimeout(aiTurn, 600);
+  }
+}
+
+function aiTurn() {
+  document.getElementById('aiThinkStatus').style.display = 'block';
+  document.getElementById('aiThinkingBar').style.width = '100%';
+
+  setTimeout(() => {
+    const heatmap = runInference();
+    let best = { r: 0, c: 0, v: -1 }, unknown = 0;
+    
+    heatmap.forEach((row, r) => row.forEach((v, c) => {
+      if(!playerBoard[r][c].hit) {
+        unknown++;
+        if(v > best.v) best = { r, c, v };
+      }
+    }));
+
+    // Update XAI HUD
+    document.getElementById('hudConf').innerText = ((best.v / 1500)*100).toFixed(1) + "%";
+    document.getElementById('hudEntropy').innerText = (unknown / 100).toFixed(3);
+    
+    const target = playerBoard[best.r][best.c];
+    target.hit = true;
+    const div = document.getElementById(`p-${best.r}-${best.c}`);
+    div.className = target.ship ? 'cell hit' : 'cell miss';
+    
+    const log = document.getElementById('combatLog');
+    log.innerHTML = `<div class="log-ai">[RESEARCH] Target ${best.r},${best.c} | Confidence ${((best.v/1500)*100).toFixed(0)}%</div>` + log.innerHTML;
+
+    document.getElementById('aiThinkStatus').style.display = 'none';
+    document.getElementById('aiThinkingBar').style.width = '0%';
+    turn = 'player';
+  }, 1000);
+}
+
+document.getElementById('randomBtn').onclick = () => {
+    playerBoard.forEach(r => r.forEach(c => { c.ship = false; }));
+    SHIPS.forEach(len => {
+        let placed = false;
+        while(!placed) {
+            let r = Math.floor(Math.random()*10), c = Math.floor(Math.random()*10), v = Math.random()>0.5;
+            if(canPlace(playerBoard.map(row => row.map(cell => cell.ship?1:0)), r, c, len, v)) {
+                for(let i=0; i<len; i++) {
+                    let nr = r+(v?i:0), nc = c+(v?0:i);
+                    playerBoard[nr][nc].ship = true;
+                    document.getElementById(`p-${nr}-${nc}`).classList.add('ship');
+                }
+                placed = true;
+            }
+        }
+    });
+};
+
+document.getElementById('startBtn').onclick = () => { 
+    gameActive = true; 
+    document.getElementById('startBtn').disabled = true;
+    document.getElementById('randomBtn').disabled = true;
+};
+
+init();
+</script>
+</body>
+</html>
